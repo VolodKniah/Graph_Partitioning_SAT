@@ -151,8 +151,33 @@ def parse_output(out_file='output.txt'):
 
 
 def decode_and_print(assignment, v_i, instance):
-    # Map signed variable IDs in `assignment` back via `v_i` and print solution
-    pass
+    part_a = []
+    part_b = []
+
+    for lit in assignment:
+        var_id = abs(lit)
+        if var_id not in v_i:
+            continue
+
+        domain_obj = v_i[var_id]
+        if domain_obj[0] == 'v':
+            vertex = domain_obj[1]
+            if lit > 0:
+                part_a.append(vertex)
+            else:
+                part_b.append(vertex)
+
+    part_a.sort()
+    part_b.sort()
+    set_a = set(part_a)
+    cut_edges = [
+        (u, v) for u, v in instance['edges']
+        if (u in set_a) != (v in set_a)
+    ]
+
+    print(f"Partition A ({len(part_a)}): {' '.join(map(str, part_a))}")
+    print(f"Partition B ({len(part_b)}): {' '.join(map(str, part_b))}")
+    print(f"Cut edges ({len(cut_edges)} / {instance['max_cut']} allowed): {cut_edges}")
 
 
 def main():
@@ -160,7 +185,7 @@ def main():
         print(f'Usage: python {sys.argv[0]} <instance_file>')
         sys.exit(1)
     
-    instance = parse_input()
+    instance = parse_input(sys.argv[1])
     clauses, language, v_i = encode_to_cnf(instance)
     write_dimacs(clauses, len(language), 'input.cnf')
     run_glucose('input.cnf', 'output.txt')
@@ -181,3 +206,6 @@ def main():
             print(f.read())
         elif appendix == 's+c':
             print(stats + f.read())
+
+if __name__ == '__main__':
+    main()
