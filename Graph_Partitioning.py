@@ -25,10 +25,35 @@ def all_clauses(vars, k):
     return min_clauses(vars, k) + max_clauses(vars, k)
 
 
-def parse_input():
-    # Parse problem parameters and instance data from input or file
-    lines = [line.strip() for line in sys.stdin if line.strip()]
-    return lines
+def parse_input(filepath):
+    edges = []
+    num_vertices = 0
+    num_edges = 0
+    max_cut = 0
+
+    with open(filepath, 'r') as f:
+        header_parsed = False
+        for line in f:
+            line = line.strip()
+            if not line or line.startswith('#'):
+                continue
+
+            parts = line.split()
+            if not header_parsed:
+                num_vertices = int(parts[0])
+                num_edges = int(parts[1])
+                max_cut = int(parts[2])
+                header_parsed = True
+            else:
+                u, v = int(parts[0]), int(parts[1])
+                edges.append((u, v))
+
+    return {
+        'num_vertices': num_vertices,
+        'num_edges': num_edges,
+        'max_cut': max_cut,
+        'edges': edges
+    }
 
 
 def encode_to_cnf(instance):
@@ -89,6 +114,10 @@ def decode_and_print(assignment, v_i, instance):
 
 
 def main():
+    if len(sys.argv) < 2:
+        print(f'Usage: python {sys.argv[0]} <instance_file>')
+        sys.exit(1)
+    
     instance = parse_input()
     clauses, language, v_i = encode_to_cnf(instance)
     write_dimacs(clauses, len(language), 'input.cnf')
