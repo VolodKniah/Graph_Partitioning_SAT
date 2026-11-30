@@ -57,12 +57,54 @@ def parse_input(filepath):
 
 
 def encode_to_cnf(instance):
-    language = {}
-    v_i = {}
+    language = {}  # domain_object -> variable_id
+    v_i = {}       # variable_id -> domain_object
     clauses = set()
     variable = 1
 
-    # Register domain variables in language / v_i and add clauses to `clauses`
+    num_vertices = instance['num_vertices']
+    max_cut = instance['max_cut']
+    edges = instance['edges']
+
+    # Balanced 2-way bisection requires an even number of vertices
+    if num_vertices % 2 != 0:
+        clauses.add(())
+        return clauses, language, v_i
+
+    # 1. Register vertex variables: ('v', vertex)
+    vertex_vars = []
+    for v in range(1, num_vertices + 1):
+        key = ('v', v)
+        language[key] = variable
+        v_i[variable] = key
+        vertex_vars.append(variable)
+        variable += 1
+
+    # 2. Register cut-edge variables: ('e', u, v)
+    edge_vars = []
+    for u, v in edges:
+        key = ('e', u, v)
+        language[key] = variable
+        v_i[variable] = key
+        edge_vars.append(variable)
+        variable += 1
+
+    # Constraint A: Exactly half of the vertices must be in Partition A (True)
+    for c in all_clauses(vertex_vars, num_vertices // 2):
+        clauses.add(c)
+
+    # Constraint B: If endpoints differ in partition, force cut-edge variable True
+    for u, v in edges:
+        var_u = language[('v', u)]
+        var_v = language[('v', v)]
+        var_e = language[('e', u, v)]
+
+        clauses.add((-var_u, var_v, var_e))
+        clauses.add((var_u, -var_v, var_e))
+
+    # Constraint C: At most `max_cut` edges can cross between partitions
+    for c in max_clauses(edge_vars, max_cut):
+        clauses.add(c)
 
     return clauses, language, v_i
 
